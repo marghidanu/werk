@@ -25,7 +25,7 @@ jobs:
       - name: Install Crystal
         uses: oprypin/install-crystal@v1
         with:
-          crystal: 1.19.1
+          crystal: 1.22.1
 
       - name: Ameba
         uses: crystal-ameba/github-action@v0.12.0
@@ -43,7 +43,7 @@ jobs:
       - name: Install Crystal
         uses: oprypin/install-crystal@v1
         with:
-          crystal: 1.19.1
+          crystal: 1.22.1
 
       - name: Additional Linux dependencies
         if: contains(matrix.os, 'ubuntu')
