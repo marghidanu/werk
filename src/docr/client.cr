@@ -15,19 +15,27 @@ module Docr
     ]
 
     def initialize(@host = self.class.detect_host)
-      uri = URI.parse(@host)
+      @uri = URI.parse(@host)
 
-      case uri.scheme
+      case @uri.scheme
       when "unix"
-        @client = HTTP::Client.new(UNIXSocket.new(uri.path))
       when "tcp", "http", "https"
-        host = uri.host || raise ArgumentError.new("Missing host in Docker URI: #{@host}")
-        tls = uri.scheme == "https"
-        port = uri.port || (tls ? 2376 : 2375)
-
-        @client = HTTP::Client.new(host, port, tls: tls)
+        raise ArgumentError.new("Missing host in Docker URI: #{@host}") unless @uri.host
       else
-        raise ArgumentError.new("Unsupported Docker host scheme: #{uri.scheme}")
+        raise ArgumentError.new("Unsupported Docker host scheme: #{@uri.scheme}")
+      end
+    end
+
+    # Opens a new connection for each request. A client built on a raw
+    # socket can't reconnect once the daemon closes the connection, and
+    # connecting to a local socket is cheap.
+    private def connect : HTTP::Client
+      if @uri.scheme == "unix"
+        HTTP::Client.new(UNIXSocket.new(@uri.path))
+      else
+        tls = @uri.scheme == "https"
+        port = @uri.port || (tls ? 2376 : 2375)
+        HTTP::Client.new(@uri.host.to_s, port, tls: tls)
       end
     end
 
@@ -71,12 +79,38 @@ module Docr
       Log.debug { "#{method} #{url}" }
 
       resource = url.is_a?(URI) ? url.to_s : url
-      @client.exec(method, resource, headers, body) do |response|
-        unless response.success?
-          raise Error.new(response.body_io.gets_to_end, response.status_code)
-        end
 
-        yield response
+      # Never let an exception escape the exec block. HTTP::Client treats a
+      # raising block like a stale connection and retries the request: an
+      # IO-backed client then fails with "cannot be reconnected", and a TCP
+      # client sends the request a second time.
+      failure : Exception? = nil
+      result = nil
+
+      client = connect
+      begin
+        client.exec(method, resource, headers, body) do |response|
+          if response.success?
+            # Wrapped in a tuple so a block that returns nil is still a result.
+            result = {yield response}
+          else
+            failure = Error.new(response.body_io.gets_to_end, response.status_code)
+          end
+        rescue ex
+          failure = ex
+        end
+      ensure
+        client.close
+      end
+
+      if ex = failure
+        raise ex
+      end
+
+      if value = result
+        value[0]
+      else
+        raise Error.new("Unexpected end of Docker API response for #{method} #{resource}")
       end
     end
   end

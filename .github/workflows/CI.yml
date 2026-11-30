@@ -47,10 +47,11 @@ jobs:
 
       - name: Additional Linux dependencies
         if: contains(matrix.os, 'ubuntu')
+        env:
+          GITLEAKS_VERSION: 8.30.1
         run: |
           sudo apt-get update
           sudo apt-get install -y libyaml-dev
-          GITLEAKS_VERSION=$(curl -s https://api.github.com/repos/gitleaks/gitleaks/releases/latest | grep -Po '"tag_name": "v\K[^"]+')
           ARCH=$(dpkg --print-architecture | sed 's/amd64/x64/')
           wget -qO- "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_${ARCH}.tar.gz" | sudo tar xz -C /usr/local/bin gitleaks
 
