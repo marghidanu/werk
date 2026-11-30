@@ -16,7 +16,7 @@ jobs:
       - name: Install Crystal
         uses: oprypin/install-crystal@v1
         with:
-          crystal: 1.19.1
+          crystal: 1.22.1
 
       - name: Checkout code
         uses: actions/checkout@v4
@@ -70,7 +70,7 @@ jobs:
       - name: Build static
         run: |
           docker run --rm --entrypoint sh -v "${{ github.workspace }}:/app" -w /app \
-            84codes/crystal:1.19.1-alpine \
+            84codes/crystal:1.22.1-alpine \
             -c "apk add --no-cache yaml-static zlib-static && \
                    shards install --production --ignore-crystal-version && \
                    shards build --release --no-debug --static"

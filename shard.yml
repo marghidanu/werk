@@ -20,5 +20,5 @@ dependencies:
     branch: main
 
 
-crystal: ">= 1.19.0"
+crystal: ">= 1.22.0"
 license: MIT
