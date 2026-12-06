@@ -7,6 +7,8 @@ require "dotenv"
 require "colorize"
 require "digest/md5"
 require "wait_group"
+require "option_parser"
+require "tallboy"
 
 require "../src/craph"
 require "../src/docr"
@@ -22,5 +24,6 @@ require "../src/werk/context"
 require "../src/werk/schedulers/*"
 require "../src/werk/executors/*"
 require "../src/werk/pipeline"
+require "../src/werk/commands/run"
 
 Werk::Utils::PrefixIO.enabled = false

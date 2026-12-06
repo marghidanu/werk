@@ -2,7 +2,7 @@ module Werk::Commands
   module Run
     Log = ::Log.for(self)
 
-    def self.run(args : Array(String))
+    def self.run(args : Array(String)) : Int32
       config_file = "werk.yml"
       context = "."
       max_jobs = 0
@@ -56,16 +56,20 @@ module Werk::Commands
       end
 
       # ... and running the job
-      report = pipeline.run(
-        target: target,
-        cwd: context,
-        variables: variables,
-        yes: yes,
-      )
+      begin
+        report = pipeline.run(
+          target: target,
+          cwd: context,
+          variables: variables,
+          yes: yes,
+        )
+      ensure
+        [Signal::INT, Signal::TERM].each(&.reset)
+      end
 
       display_report(report) if show_report
 
-      exit 1 if pipeline.terminated?
+      pipeline.terminated? || pipeline.failed? ? 1 : 0
     end
 
     def self.display_report(result)
