@@ -10,7 +10,7 @@ module Werk
       when "plan"
         Werk::Commands::Plan.run(ARGV)
       when "run"
-        Werk::Commands::Run.run(ARGV)
+        exit Werk::Commands::Run.run(ARGV)
       when "mcp"
         Werk::Commands::Mcp.run(ARGV)
       when "vault"

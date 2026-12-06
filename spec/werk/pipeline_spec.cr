@@ -65,6 +65,7 @@ describe Werk::Pipeline do
 
     result.find_job("failing").exit_code.should eq 1
     result.has_job?("main").should be_false
+    pipeline.failed?.should be_true
   end
 
   it "should continue pipeline when can_fail is set" do
@@ -89,6 +90,7 @@ describe Werk::Pipeline do
 
     result.find_job("flaky").exit_code.should eq 1
     result.find_job("main").exit_code.should eq 0
+    pipeline.failed?.should be_false
   end
 
   it "should stop pipeline when one parallel job fails in a stage" do
@@ -253,6 +255,21 @@ describe Werk::Pipeline do
 
     result.find_job("main").exit_code.should eq 0
     result.find_job("main").output.should contain "from_run"
+  end
+
+  it "should report failed? as false when all jobs succeed" do
+    config = Werk::Config.load_string(%(
+      version: 1.0
+      jobs:
+        main:
+          executor: local
+          commands:
+            - echo hello
+    ))
+
+    pipeline = Werk::Pipeline.new(config)
+    pipeline.run("main", ".", Hash(String, String).new)
+    pipeline.failed?.should be_false
   end
 
   it "should report terminated? as false by default" do

@@ -5,6 +5,7 @@ module Werk
     getter session_id = UUID.random
     getter scheduler : Werk::Scheduler
     getter? terminated = false
+    getter? failed = false
 
     def initialize(
       @config : Werk::Config,
@@ -101,6 +102,8 @@ module Werk
             # Determining if we need to stop the pipeline
             exit_pipeline ||= (result.exit_code != 0) && !job.can_fail?
           end
+
+          @failed ||= exit_pipeline
 
           batch_id += 1
         end
